@@ -38,7 +38,7 @@ Unlike standard USB Wi-Fi adapters, the onboard Realtek RTL8189 series chipset i
 #### DTB Configuration by Device:
 
 1. **For FiberHome HG680-P**:
-   * **Target DTB**: `meson-gxl-s905x-hg680p.dtb`
+   * **Target DTB (Standard / All Kernels)**: `meson-gxl-s905x-hg680p.dtb` *(polling mode, safe for Linux 5.x & early 6.1)*
    * **Download from Release**:
      ```bash
      sudo wget -O /boot/dtb/amlogic/meson-gxl-s905x-hg680p.dtb https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases/download/v1.0.3/meson-gxl-s905x-hg680p.dtb
@@ -46,6 +46,10 @@ Unlike standard USB Wi-Fi adapters, the onboard Realtek RTL8189 series chipset i
    * **Boot Configuration** (in `/boot/uEnv.txt`):
      ```text
      FDT=/dtb/amlogic/meson-gxl-s905x-hg680p.dtb
+     ```
+   * **Optional Variant for Linux 6.2+ / 6.18+ (`cap-sdio-irq`)**: `dtb/meson-gxl-s905x-hg680p-cap-sdio-irq.dtb` *(available in the `dtb/` folder of this repository; enables hardware SDIO IRQ without `ksdioirqd` polling for lower latency and higher throughput — do not use on Linux 5.x or unpatched early 6.1)*:
+     ```bash
+     sudo wget -O /boot/dtb/amlogic/meson-gxl-s905x-hg680p-cap-sdio-irq.dtb https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/raw/main/dtb/meson-gxl-s905x-hg680p-cap-sdio-irq.dtb
      ```
 
 2. **For ZTE ZXV10 B860H V2**:
@@ -60,7 +64,7 @@ Run the following commands in your STB terminal before installing:
 ```bash
 # 1. Verify that the correct model is active
 cat /proc/device-tree/model
-# Output on HG680-P : FiberHome HG680-P
+# Output on HG680-P : FiberHome HG680-P (or "FiberHome HG680-P (SDIO IRQ)")
 # Output on B860H   : ZTE B860H
 
 # 2. Verify that the RTL8189 SDIO hardware is powered on and detected

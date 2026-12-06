@@ -38,7 +38,7 @@ Berbeda dengan dongle USB Wi-Fi, chipset Realtek seri RTL8189 pada HG680-P dan B
 #### Konfigurasi DTB Sesuai Perangkat Anda:
 
 1. **Untuk FiberHome HG680-P**:
-   * **Berkas DTB**: `meson-gxl-s905x-hg680p.dtb`
+   * **Berkas DTB (Standar / Semua Kernel)**: `meson-gxl-s905x-hg680p.dtb` *(mode polling, aman untuk Linux 5.x & 6.1 awal)*
    * **Unduh dari Aset Rilis**:
      ```bash
      sudo wget -O /boot/dtb/amlogic/meson-gxl-s905x-hg680p.dtb https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases/download/v1.0.3/meson-gxl-s905x-hg680p.dtb
@@ -46,6 +46,10 @@ Berbeda dengan dongle USB Wi-Fi, chipset Realtek seri RTL8189 pada HG680-P dan B
    * **Konfigurasi Boot** (pada `/boot/uEnv.txt`):
      ```text
      FDT=/dtb/amlogic/meson-gxl-s905x-hg680p.dtb
+     ```
+   * **Varian Opsional untuk Linux 6.2+ / 6.18+ (`cap-sdio-irq`)**: `dtb/meson-gxl-s905x-hg680p-cap-sdio-irq.dtb` *(tersedia di folder `dtb/` repositori; mengaktifkan hardware SDIO IRQ tanpa polling `ksdioirqd` untuk latensi lebih rendah dan throughput lebih tinggi — jangan digunakan pada Linux 5.x atau 6.1 awal tanpa patch)*:
+     ```bash
+     sudo wget -O /boot/dtb/amlogic/meson-gxl-s905x-hg680p-cap-sdio-irq.dtb https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/raw/main/dtb/meson-gxl-s905x-hg680p-cap-sdio-irq.dtb
      ```
 
 2. **Untuk ZTE ZXV10 B860H V2**:
@@ -60,7 +64,7 @@ Jalankan perintah berikut di terminal STB Anda sebelum melakukan instalasi:
 ```bash
 # 1. Pastikan model DTB sesuai dengan perangkat Anda
 cat /proc/device-tree/model
-# Output pada HG680-P : FiberHome HG680-P
+# Output pada HG680-P : FiberHome HG680-P (atau "FiberHome HG680-P (SDIO IRQ)")
 # Output pada B860H   : ZTE B860H
 
 # 2. Pastikan chipset RTL8189 menerima daya dan terdeteksi di bus SDIO
