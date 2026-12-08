@@ -3,7 +3,7 @@ set -e
 
 PACKAGE=rtl8189fs-dkms
 DEFAULT_VERSION=$(grep -E "^[[:space:]]*PACKAGE_VERSION=" dkms.conf 2>/dev/null | cut -d'"' -f2)
-VERSION=${1:-${DEFAULT_VERSION:-1.0.3}}
+VERSION=${1:-${DEFAULT_VERSION:-1.0.4}}
 TARGET_DEB="${PACKAGE}_${VERSION}_all.deb"
 
 BUILD_DIR=/tmp/${PACKAGE}_build
@@ -33,13 +33,14 @@ if [ -d "${BUILD_DIR}/lib/firmware" ]; then
     rm -rf ${BUILD_DIR}/lib
 fi
 chmod 755 ${BUILD_DIR}/usr/lib/udev/rtl8189fs-irq-tune.sh 2>/dev/null || true
+chmod 755 ${BUILD_DIR}/usr/sbin/rtl8189fs-shutdown.sh 2>/dev/null || true
 
 # 3. Copy Debian package control scripts
 cp -a debian/* ${BUILD_DIR}/DEBIAN/
 sed -i "s/^Version:.*/Version: ${VERSION}/" ${BUILD_DIR}/DEBIAN/control
 sed -i "s/VERSION=\".*\"/VERSION=\"${VERSION}\"/" ${BUILD_DIR}/DEBIAN/postinst ${BUILD_DIR}/DEBIAN/prerm
 chmod 755 ${BUILD_DIR}/DEBIAN
-chmod 755 ${BUILD_DIR}/DEBIAN/preinst ${BUILD_DIR}/DEBIAN/postinst ${BUILD_DIR}/DEBIAN/prerm
+chmod 755 ${BUILD_DIR}/DEBIAN/preinst ${BUILD_DIR}/DEBIAN/postinst ${BUILD_DIR}/DEBIAN/prerm ${BUILD_DIR}/DEBIAN/postrm
 
 # 4. Install Debian package documentation & copyright (Debian Policy Manual §12.5)
 DOC_DIR=${BUILD_DIR}/usr/share/doc/${PACKAGE}

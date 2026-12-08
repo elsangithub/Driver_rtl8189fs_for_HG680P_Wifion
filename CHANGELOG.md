@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.4] - 2026-12-09
+
+### 🛡️ SDIO Conflict Isolation, Clean Warm-Reboot Quiesce & Dynamic IRQ/RPS/XPS
+Hardened system integration for modern Armbian/Ophub kernels (6.18.60+) by blocking conflicting SDIO wildcard modules, ensuring clean SDIO controller unbind before reboot/shutdown, dynamically isolating SDIO interrupts and softirqs to `CPU2–3`, and adding clean Debian purge handling.
+
+### Added
+- **AIC8800 SDIO Wildcard Conflict Blacklist (`system/etc/modprobe.d/rtl8189fs-blacklist-aic8800.conf`)**:
+  - Blacklisted `aic8800_sdio_bsp` and `aic8800_fdrv` (including `install ... /bin/true`) to prevent `udev` from loading AIC8800 BSP drivers on Realtek `024C:F179` SDIO Class 07 devices under Ophub 6.18.60+ kernels.
+- **Shutdown SDIO Quiesce Service (`system/usr/sbin/rtl8189fs-shutdown.sh`, `system/etc/systemd/system/rtl8189fs-shutdown.service`)**:
+  - Dynamically detects the active SDIO host controller before unloading `8189fs` and unbinds the MMC/SD host controller cleanly prior to `shutdown.target`, `reboot.target`, and `halt.target`.
+- **Clean Debian Package Purge (`debian/postrm`)**:
+  - Added `debian/postrm` to run `depmod -a` and `systemctl daemon-reload` cleanly upon package removal or `dpkg -P` purge.
+- **ZTE B860H (`cap-sdio-irq`) Device Tree (`dtb/meson-gxl-s905x-b860h-cap-sdio-irq.dts`, `.dtb`)**:
+  - Added pre-compiled B860H DTB enabling `cap-sdio-irq` while disabling phantom `serial@84c0`/`bluetooth` and `lima` GPU nodes.
+
+### Changed
+- **Dynamic SDIO IRQ/RPS/XPS Isolation (`system/usr/lib/udev/rtl8189fs-irq-tune.sh`)**:
+  - Replaced hardcoded `d0070000` host lookup with dynamic `/sys/class/net/$IFACE/device` MMC/SD host detection, isolated SDIO IRQ to `CPU2`, `rps_cpus` to `CPU3` (`0x8`, `rps_flow_cnt=0`), and per-queue `xps_cpus` to `CPU2–3`, while retaining `txqueuelen 1000` and `fq_codel`.
+- **Sysctl Scope Cleanup (`system/etc/sysctl.d/99-rtl8189fs-throughput.conf`)**:
+  - Removed OS-global `net.core.rmem_max` and `net.core.wmem_max`, and added `net.ipv4.tcp_slow_start_after_idle = 0`.
+- **Debian Lifecycle Scripts (`build-deb.sh`, `debian/postinst`, `debian/prerm`)**:
+  - Unloads `aic8800_fdrv`/`aic8800_sdio_bsp` before probing `8189fs`, enables/disables `rtl8189fs-shutdown.service` safely under `[ -d /run/systemd/system ]`, and enforces `755` permissions on `rtl8189fs-shutdown.sh` and `debian/postrm`.
+
+---
+
 ## [1.0.3] - 2026-11-08
 
 ### 🛡️ Tasklet ARM64 ABI Alignment & Next-Gen Linux 6.17+ Compatibility

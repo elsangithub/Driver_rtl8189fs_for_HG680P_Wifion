@@ -1,16 +1,46 @@
 #!/bin/sh
-# IRQ balancing and RPS tuning for RTL8189FS (HG680-P / S905X)
-WIFI_IRQ=$(awk -F: '/d0070000/ {gsub(/ /, "", $1); print $1}' /proc/interrupts 2>/dev/null)
-if [ -n "$WIFI_IRQ" ] && [ -d "/proc/irq/$WIFI_IRQ" ]; then
-    echo 2,3 > /proc/irq/$WIFI_IRQ/smp_affinity_list 2>/dev/null || true
+# Dynamic IRQ/RPS/XPS isolation and queuing tuning for RTL8189FS SDIO Wi-Fi.
+IFACE="${INTERFACE:-$(ls /sys/class/net 2>/dev/null | grep -m1 '^wlan')}"
+[ -n "$IFACE" ] || exit 0
+DEV=$(readlink -f "/sys/class/net/$IFACE/device" 2>/dev/null)
+HOST=$(echo "$DEV" | tr '/' '\n' | grep -m1 -E '^[0-9a-f]+\.(mmc|sd)$')
+HOST=${HOST:-d0070000}
+IRQ=$(awk -v h="$HOST" -F: '$0 ~ h {gsub(/ /,"",$1); print $1; exit}' /proc/interrupts 2>/dev/null)
+N=$(nproc 2>/dev/null || echo 1)
+if [ "$N" -gt 2 ]; then
+    IRQ_CPU=2
+    RPS_MASK=$(( 1 << (N - 1) ))
+    RFS_FLOW_CNT=0
+elif [ "$N" -eq 2 ]; then
+    IRQ_CPU=1
+    RPS_MASK=1
+    RFS_FLOW_CNT=4096
+else
+    IRQ_CPU=0
+    RPS_MASK=0
+    RFS_FLOW_CNT=0
 fi
-if [ -d /sys/class/net/wlan0/queues/rx-0 ]; then
-    echo e > /sys/class/net/wlan0/queues/rx-0/rps_cpus 2>/dev/null || true
-    echo 4096 > /sys/class/net/wlan0/queues/rx-0/rps_flow_cnt 2>/dev/null || true
+if [ -n "$IRQ" ] && [ -d "/proc/irq/$IRQ" ]; then
+    echo "$IRQ_CPU" > "/proc/irq/$IRQ/smp_affinity_list" 2>/dev/null || true
 fi
+if [ -d "/sys/class/net/$IFACE/queues/rx-0" ] && [ "$N" -gt 1 ]; then
+    printf '%x' "$RPS_MASK" > "/sys/class/net/$IFACE/queues/rx-0/rps_cpus" 2>/dev/null || true
+    echo "$RFS_FLOW_CNT" > "/sys/class/net/$IFACE/queues/rx-0/rps_flow_cnt" 2>/dev/null || true
+fi
+i=0
+for q in "/sys/class/net/$IFACE/queues"/tx-*; do
+    [ -d "$q" ] || continue
+    if [ "$N" -gt 2 ]; then
+        printf '%x' $(( 1 << (2 + (i % (N - 2))) )) > "$q/xps_cpus" 2>/dev/null || true
+    else
+        printf '%x' $(( 1 << (i % N) )) > "$q/xps_cpus" 2>/dev/null || true
+    fi
+    i=$((i + 1))
+done
 
-# Anti-bufferbloat & active queue discipline tuning for wlan0
-if [ -d /sys/class/net/wlan0 ]; then
-    ip link set dev wlan0 txqueuelen 1000 2>/dev/null || true
-    tc qdisc replace dev wlan0 root fq_codel 2>/dev/null || true
+# Anti-bufferbloat & active queue discipline tuning
+if [ -d "/sys/class/net/$IFACE" ]; then
+    ip link set dev "$IFACE" txqueuelen 1000 2>/dev/null || true
+    tc qdisc replace dev "$IFACE" root fq_codel 2>/dev/null || true
 fi
+exit 0
