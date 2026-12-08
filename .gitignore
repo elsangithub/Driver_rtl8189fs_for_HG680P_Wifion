@@ -12,3 +12,4 @@ Module.symvers
 # Local logs and experimental notes
 EXPERIMENTAL*.md
 *.log
+manual-stb-scripts/
