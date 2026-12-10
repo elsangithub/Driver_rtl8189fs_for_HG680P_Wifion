@@ -13,3 +13,4 @@ Module.symvers
 EXPERIMENTAL*.md
 *.log
 manual-stb-scripts/
+test-shutdown-fix/
