@@ -4,7 +4,7 @@
 
 # Realtek RTL8189FS SDIO Wi-Fi Driver for FiberHome HG680-P (Armbian)
 
-[![Release](https://img.shields.io/badge/release-v1.0.4-blue.svg)](https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases)
+[![Release](https://img.shields.io/badge/release-v1.0.5-blue.svg)](https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases)
 [![Downloads](https://img.shields.io/github/downloads/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/total.svg)](https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases)
 [![Build & Release](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/actions)
 [![DKMS Ready](https://img.shields.io/badge/DKMS-Automated_Build-brightgreen.svg)](https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion)
@@ -42,7 +42,7 @@ Unlike standard USB Wi-Fi adapters, the onboard Realtek RTL8189 series chipset i
    * **Target DTB (Standard / All Kernels)**: `meson-gxl-s905x-hg680p.dtb` *(polling mode, safe for Linux 5.x & early 6.1)*
    * **Download from Release**:
      ```bash
-     sudo wget -O /boot/dtb/amlogic/meson-gxl-s905x-hg680p.dtb https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases/download/v1.0.4/meson-gxl-s905x-hg680p.dtb
+     sudo wget -O /boot/dtb/amlogic/meson-gxl-s905x-hg680p.dtb https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases/download/v1.0.5/meson-gxl-s905x-hg680p.dtb
      ```
    * **Boot Configuration** (in `/boot/uEnv.txt`):
      ```text
@@ -101,10 +101,10 @@ sudo apt install -y dkms build-essential wget
 ls -d /usr/src/linux-headers-$(uname -r)
 
 # 3. Download the package
-wget https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases/download/v1.0.4/rtl8189fs-dkms_1.0.4_all.deb
+wget https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases/download/v1.0.5/rtl8189fs-dkms_1.0.5_all.deb
 
 # 4. Install the package
-sudo dpkg -i rtl8189fs-dkms_1.0.4_all.deb
+sudo dpkg -i rtl8189fs-dkms_1.0.5_all.deb
 ```
 
 ### Option 2: Build Debian Package Locally
@@ -121,8 +121,31 @@ chmod +x build-deb.sh
 ./build-deb.sh
 
 # Install the generated .deb package
-sudo dpkg -i rtl8189fs-dkms_1.0.4_all.deb
+sudo dpkg -i rtl8189fs-dkms_1.0.5_all.deb
 ```
+
+### Option 3: Connecting Wi-Fi After Installing via LAN (or Upgrading Over Wi-Fi Only)
+
+If you installed the package over **Ethernet/LAN**, connect to your Wi-Fi network using NetworkManager:
+
+```bash
+# Scan available Wi-Fi networks
+nmcli device wifi list
+
+# Connect to your SSID
+sudo nmcli device wifi connect "<SSID>" password "<PASSWORD>"
+
+# Check wlan0 IP address
+ip -br addr show wlan0
+```
+
+> [!WARNING]
+> **Upgrading over Wi-Fi (`wlan0`) without LAN?** Do not run `dpkg -P` or `dpkg -i` directly inside an active Wi-Fi SSH session, as unloading/restarting `8189fs` will drop SSH mid-build. Download directly to `/root/` and run detached via `systemd-run`:
+> ```bash
+> sudo wget -P /root https://github.com/elsangithub/Driver_rtl8189fs_for_HG680P_Wifion/releases/download/v1.0.5/rtl8189fs-dkms_1.0.5_all.deb
+> sudo systemd-run --unit=rtl8189fs-upgrade bash -c 'dpkg -i /root/rtl8189fs-dkms_1.0.5_all.deb && rm -f /root/rtl8189fs-dkms_1.0.5_all.deb && sleep 2 && sync && reboot'
+> ```
+> After running the command above, wait passively for at least **10 minutes** (DKMS compiles with `-j2` for thermal safety before auto-rebooting) and do not unplug power until the STB finishes rebooting and reconnects.
 
 ---
 

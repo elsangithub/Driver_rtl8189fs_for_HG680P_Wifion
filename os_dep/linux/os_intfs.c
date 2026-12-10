@@ -21,6 +21,7 @@ MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("Realtek Wireless Lan Driver");
 MODULE_AUTHOR("Realtek Semiconductor Corp.");
 MODULE_VERSION(DRIVERVERSION);
+MODULE_INFO(maintainer, "Van der Decken <elsangithub@users.noreply.github.com>");
 
 /* module param defaults */
 int rtw_chip_version = 0x00;

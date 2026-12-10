@@ -1,12 +1,13 @@
 [Unit]
-Description=Unload RTL8189FS and unbind SDIO controller before reboot/shutdown
+Description=Unbind RTL8189FS SDIO controller cleanly before reboot/shutdown
 DefaultDependencies=no
+After=NetworkManager.service wpa_supplicant.service
 Before=shutdown.target reboot.target halt.target
 
 [Service]
 Type=oneshot
 ExecStart=/usr/sbin/rtl8189fs-shutdown.sh
-TimeoutStartSec=5
+TimeoutStartSec=8
 
 [Install]
 WantedBy=shutdown.target reboot.target halt.target

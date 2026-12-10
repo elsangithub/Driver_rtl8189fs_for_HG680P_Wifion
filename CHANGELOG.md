@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.5] - 2026-12-11
+
+### 🛡️ Deterministic Shutdown Quiesce & `cfg80211_dev_free` Kernel Oops Fix
+Resolved a shutdown/reboot race condition in `rtl8189fs-shutdown.service` that could trigger a kernel Oops in `cfg80211_dev_free` (`rtw_wiphy_free` → `rtw_dev_remove`) when `modprobe -r 8189fs` ran in parallel while `wpa_supplicant` and `NetworkManager` still held `wlan0`/`nl80211`.
+
+### Fixed
+- **Ordered Wi-Fi Teardown Before SDIO Unbind (`system/etc/systemd/system/rtl8189fs-shutdown.service`, `system/usr/sbin/rtl8189fs-shutdown.sh`)**:
+  - Ordered `rtl8189fs-shutdown.service` with `After=NetworkManager.service wpa_supplicant.service` and `TimeoutStartSec=8`.
+  - Removed `modprobe -r 8189fs` (`__arm64_sys_delete_module` / `rtw_drv_halt` path) from `rtl8189fs-shutdown.sh`, added a bounded wait (up to 3s) for `NetworkManager` and `wpa_supplicant` to exit, and brought `wlan*` interfaces down (`ip link set <iface> down`) prior to unbinding the SDIO host controller.
+
+---
+
 ## [1.0.4] - 2026-12-09
 
 ### 🛡️ SDIO Conflict Isolation, Clean Warm-Reboot Quiesce & Dynamic IRQ/RPS/XPS
