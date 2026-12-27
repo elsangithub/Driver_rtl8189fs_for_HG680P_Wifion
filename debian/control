@@ -1,5 +1,5 @@
 Package: rtl8189fs-dkms
-Version: 1.0.5
+Version: 1.0.6
 Section: kernel
 Priority: optional
 Architecture: all

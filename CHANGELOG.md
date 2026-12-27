@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.6] - 2026-12-28
+
+### 🔧 Multi-Kernel `cfg80211` ABI Alignment (5.10–6.18) & Strict Pointer Checking
+Fixed LTS compilation on Linux 5.4/5.10/5.15 (`cfg80211_connect_bss`), aligned `cfg80211` key and `mgmt_tx` callbacks with the Linux 6.18.63+ ABI (`enum nl80211_key_type` and by-value `u64 cookie`), and removed `-Wno-incompatible-pointer-types` from `Makefile` so future kernel API mismatches fail loudly at compile time.
+
+### Fixed
+- **`cfg80211_connect_bss()` Version Guard (`os_dep/linux/ioctl_cfg80211.h`)**:
+  - Lowered the preprocessor guard from `KERNEL_VERSION(6, 0, 0)` to `KERNEL_VERSION(4, 18, 0)` so `NL80211_TIMEOUT_UNSPECIFIED` is passed on Linux 4.18+ (fixing `too few arguments to function 'cfg80211_connect_bss'` on 5.4, 5.10, and 5.15 LTS while preserving 6.1–6.18 compatibility).
+- **Linux 6.18.63+ `cfg80211_ops` Key & `mgmt_tx` ABI (`os_dep/linux/ioctl_cfg80211.c`)**:
+  - Added `RTW_CFG80211_KEY_TYPE_ENUM` and `RTW_CFG80211_COOKIE_BY_VALUE` (`LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 63)`).
+  - Updated `cfg80211_rtw_add_key`, `cfg80211_rtw_get_key`, and `cfg80211_rtw_del_key` to accept `enum nl80211_key_type` instead of `bool pairwise`.
+  - Updated `cfg80211_rtw_mgmt_tx` to accept `u64 cookie` by value instead of `u64 *cookie`, preventing invalid pointer dereference on 6.18.63+.
+- **Strict Compiler Pointer Type Enforcement (`Makefile`, `hal/rtl8188f/sdio/rtl8189fs_xmit.c`)**:
+  - Removed `-Wno-incompatible-pointer-types`, `-Wno-error=incompatible-pointer-types`, and `-Wno-error=discarded-qualifiers` from `Makefile` so kernel callback signature mismatches are caught at compile time.
+  - Fixed `-Wrestrict` overlapping `snprintf` buffer UB on `thread_name` in `rtl8188fs_xmit_thread` and C90 declaration-after-statement in `cfg80211_rtw_mgmt_tx`.
+
+---
+
 ## [1.0.5] - 2026-12-11
 
 ### 🛡️ Deterministic Shutdown Quiesce & `cfg80211_dev_free` Kernel Oops Fix

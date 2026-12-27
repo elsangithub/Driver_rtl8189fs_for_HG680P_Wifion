@@ -27,6 +27,9 @@
 #define DBG_RTW_CFG80211_MESH_CONF 0
 #endif
 
+#define RTW_CFG80211_KEY_TYPE_ENUM	(LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 63))
+#define RTW_CFG80211_COOKIE_BY_VALUE	(LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 63))
+
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0))
 #define STATION_INFO_INACTIVE_TIME	BIT(NL80211_STA_INFO_INACTIVE_TIME)
 #define STATION_INFO_LLID			BIT(NL80211_STA_INFO_LLID)
@@ -1671,13 +1674,18 @@ static int cfg80211_rtw_add_key(struct wiphy *wiphy,
 	,int link_id
 #endif
 	, u8 key_index
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
+#if RTW_CFG80211_KEY_TYPE_ENUM
+	, enum nl80211_key_type type
+#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
 	, bool pairwise
 #endif
 	, const u8 *mac_addr, struct key_params *params)
 {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 14, 0))
 	struct net_device *ndev = wdev->netdev;
+#endif
+#if RTW_CFG80211_KEY_TYPE_ENUM
+	bool pairwise = (type == NL80211_KEYTYPE_PAIRWISE);
 #endif
 	char *alg_name;
 	u32 param_len;
@@ -1826,7 +1834,9 @@ static int cfg80211_rtw_get_key(struct wiphy *wiphy,
 	,int link_id
 #endif
 	, u8 keyid
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
+#if RTW_CFG80211_KEY_TYPE_ENUM
+	, enum nl80211_key_type type
+#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
 	, bool pairwise
 #endif
 	, const u8 *mac_addr, void *cookie
@@ -1834,6 +1844,9 @@ static int cfg80211_rtw_get_key(struct wiphy *wiphy,
 {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 14, 0))
 	struct net_device *ndev = wdev->netdev;
+#endif
+#if RTW_CFG80211_KEY_TYPE_ENUM
+	bool pairwise = (type == NL80211_KEYTYPE_PAIRWISE);
 #endif
 #define GET_KEY_PARAM_FMT_S " keyid=%d"
 #define GET_KEY_PARAM_ARG_S , keyid
@@ -2001,7 +2014,9 @@ static int cfg80211_rtw_del_key(struct wiphy *wiphy,
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0))
 	int link_id,
 #endif
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
+#if RTW_CFG80211_KEY_TYPE_ENUM
+				u8 key_index, enum nl80211_key_type type, const u8 *mac_addr)
+#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
 				u8 key_index, bool pairwise, const u8 *mac_addr)
 #else	/* (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) */
 				u8 key_index, const u8 *mac_addr)
@@ -7265,7 +7280,12 @@ static int cfg80211_rtw_mgmt_tx(struct wiphy *wiphy,
 #else
 	struct cfg80211_mgmt_tx_params *params,
 #endif
-	u64 *cookie)
+#if RTW_CFG80211_COOKIE_BY_VALUE
+	u64 cookie
+#else
+	u64 *cookie
+#endif
+	)
 {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)) || defined(COMPAT_KERNEL_RELEASE)
 	struct ieee80211_channel *chan = params->chan;
@@ -7298,6 +7318,7 @@ static int cfg80211_rtw_mgmt_tx(struct wiphy *wiphy,
 	struct dvobj_priv *dvobj;
 	struct rtw_wdev_priv *pwdev_priv;
 	struct rf_ctl_t *rfctl;
+	u64 tx_cookie;
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 6, 0))
 	#if defined(RTW_DEDICATED_P2P_DEVICE)
@@ -7342,7 +7363,12 @@ static int cfg80211_rtw_mgmt_tx(struct wiphy *wiphy,
 	pwdev_priv = adapter_wdev_data(padapter);
 
 	/* cookie generation */
-	*cookie = pwdev_priv->mgmt_tx_cookie++;
+#if RTW_CFG80211_COOKIE_BY_VALUE
+	tx_cookie = cookie;
+#else
+	tx_cookie = pwdev_priv->mgmt_tx_cookie++;
+	*cookie = tx_cookie;
+#endif
 
 #ifdef CONFIG_DEBUG_CFG80211
 	RTW_INFO(FUNC_ADPT_FMT"%s len=%zu, ch=%d"
@@ -7365,9 +7391,9 @@ static int cfg80211_rtw_mgmt_tx(struct wiphy *wiphy,
 
 	/* indicate ack before issue frame to avoid racing with rsp frame */
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37)) || defined(COMPAT_KERNEL_RELEASE)
-	rtw_cfg80211_mgmt_tx_status(wdev, *cookie, buf, len, ack, GFP_KERNEL);
+	rtw_cfg80211_mgmt_tx_status(wdev, tx_cookie, buf, len, ack, GFP_KERNEL);
 #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 34) && LINUX_VERSION_CODE <= KERNEL_VERSION(2, 6, 36))
-	cfg80211_action_tx_status(ndev, *cookie, buf, len, ack, GFP_KERNEL);
+	cfg80211_action_tx_status(ndev, tx_cookie, buf, len, ack, GFP_KERNEL);
 #endif
 
 	frame_styp = le16_to_cpu(((struct rtw_ieee80211_hdr_3addr *)buf)->frame_ctl) & IEEE80211_FCTL_STYPE;

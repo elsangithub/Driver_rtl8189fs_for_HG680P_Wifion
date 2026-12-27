@@ -26,9 +26,6 @@ ccflags-y += -Wno-unused-function
 ccflags-y += -Wno-unused
 ccflags-y += -Wno-missing-prototypes
 ccflags-y += -Wno-missing-declarations
-ccflags-y += -Wno-incompatible-pointer-types
-ccflags-y += -Wno-error=incompatible-pointer-types
-ccflags-y += -Wno-error=discarded-qualifiers
 #ccflags-y += -Wno-uninitialized
 
 GCC_VER_49 := $(shell echo `$(CC) -dumpversion | cut -f1-2 -d.` \>= 4.9 | bc )

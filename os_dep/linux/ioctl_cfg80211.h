@@ -369,7 +369,7 @@ void rtw_cfg80211_deinit_rfkill(struct wiphy *wiphy);
 
 #define rtw_cfg80211_connect_result(wdev, bssid, req_ie, req_ie_len, resp_ie, resp_ie_len, status, gfp) cfg80211_connect_result(wdev_to_ndev(wdev), bssid, req_ie, req_ie_len, resp_ie, resp_ie_len, status, gfp)
 
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 18, 0))
 #define rtw_cfg80211_connect_bss(wdev, bssid, bss, req_ie, req_ie_len, resp_ie, resp_ie_len, status, gfp) \
 	cfg80211_connect_bss(wdev_to_ndev(wdev), bssid, bss, req_ie, req_ie_len, resp_ie, resp_ie_len, status, gfp, NL80211_TIMEOUT_UNSPECIFIED)
 #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0))
